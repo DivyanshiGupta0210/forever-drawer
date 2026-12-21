@@ -1,0 +1,6 @@
+local_store/
+*.db
+.env
+__pycache__/
+.vercel/
+info.txt

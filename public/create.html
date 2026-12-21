@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Make a drawer — Forever Drawer</title>
+    <link rel="icon" href="logo.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:wght@500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main class="wrap" style="padding-top: 32px; padding-bottom: 60px" id="app">
+      <div id="editor" hidden>
+        <h1 style="font-size: 2.4rem">Make a Forever Drawer</h1>
+        <p class="muted">
+          Address it, write a letter, then fill it with goodies. Your draft saves on this device as you type.
+        </p>
+        <div class="cols">
+          <div class="card">
+            <div class="eyebrow">Step 1</div>
+            <h3>Address it</h3>
+            <label>Who is it from? <span class="count" data-for="from_name"></span></label
+            ><input type="text" id="from_name" maxlength="120" />
+            <label>Who is it for? <span class="count" data-for="to_name"></span></label
+            ><input type="text" id="to_name" maxlength="120" placeholder="Their name" />
+            <label>Title of your letter <span class="count" data-for="title"></span></label
+            ><input type="text" id="title" maxlength="120" placeholder="e.g. For the hard days" />
+            <label>Your letter <span class="count" data-for="letter"></span></label
+            ><textarea
+              id="letter"
+              maxlength="2000"
+              placeholder="Write what you want them to read first…"
+              style="min-height: 190px"
+            ></textarea>
+          </div>
+          <div class="card">
+            <div class="eyebrow">Step 2</div>
+            <h3>Fill the drawer</h3>
+            <div class="grid" style="grid-template-columns: 1fr 1fr; margin-bottom: 18px" id="drawer"></div>
+            <h3>
+              In your drawer <span class="muted" id="cnt" style="font-weight: 400; font-size: 0.9rem"></span>
+            </h3>
+            <div id="items"></div>
+            <div class="err" id="err"></div>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px">
+              <button class="btn ghost" id="prev">Preview</button>
+              <button class="btn amber" id="send" style="flex: 1">Send your Forever Drawer ✉️</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="done" hidden></div>
+    </main>
+    <script src="common.js"></script>
+    <script src="create.js"></script>
+  </body>
+</html>

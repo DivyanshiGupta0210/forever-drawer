@@ -1,0 +1,5 @@
+{
+  "cleanUrls": true,
+  "functions": { "api/index.py": { "includeFiles": "server/**", "maxDuration": 15 } },
+  "rewrites": [{ "source": "/api/(.*)", "destination": "/api/index" }]
+}
