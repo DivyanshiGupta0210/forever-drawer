@@ -39,13 +39,21 @@ class LocalStorage:
 class S3Storage:
     def __init__(self):
         import boto3
+        from botocore.config import Config
 
         self.c = boto3.client(
             "s3",
             endpoint_url=config.S3_ENDPOINT_URL or None,
-            region_name="auto",
+            region_name=config.S3_REGION,
             aws_access_key_id=config.S3_ACCESS_KEY_ID,
             aws_secret_access_key=config.S3_SECRET_ACCESS_KEY,
+            config=Config(
+                signature_version="s3v4",
+                s3={"addressing_style": "path"},
+                # newer boto3 adds checksum params to presigned URLs that R2/B2 reject
+                request_checksum_calculation="when_required",
+                response_checksum_validation="when_required",
+            ),
         )
 
     def put_json(self, key, obj):

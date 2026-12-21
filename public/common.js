@@ -40,7 +40,11 @@ async function api(path, { method = "GET", body } = {}) {
   try {
     d = await r.json();
   } catch {}
-  if (!r.ok) throw new Error((d && typeof d.detail === "string" && d.detail) || "Something went wrong");
+  if (!r.ok) {
+    const err = new Error((d && typeof d.detail === "string" && d.detail) || "Something went wrong");
+    err.status = r.status;
+    throw err;
+  }
   return d;
 }
 
@@ -175,8 +179,8 @@ function showTerms() {
           el(
             "li",
             {},
-            el("b", {}, "Links are forever. "),
-            "The contents of a drawer stay visible forever to everyone who has its link. Anyone with the link can open it, so only share it with the person you mean it for.",
+            el("b", {}, `Links last ${CONFIG.expiry_days || 60} days. `),
+            `The contents of a drawer are visible to everyone who has its link for ${CONFIG.expiry_days || 60} days after you send it, then they are deleted for good. Anyone with the link can open it, so only share it with the person you mean it for.`,
           ),
         ),
         el(

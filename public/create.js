@@ -529,7 +529,7 @@ function showDone(id) {
       el(
         "p",
         { class: "muted" },
-        "Send this private link to your person. They can open it on any device, and it stays open forever. It's also saved in your Sent page.",
+        `Send this private link to your person. They can open it on any device for the next ${CONFIG.expiry_days || 60} days. It's also saved in your Sent page.`,
       ),
       el("input", { type: "text", readonly: true, value: link, onclick: (e) => e.target.select() }),
       el(

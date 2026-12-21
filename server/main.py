@@ -1,3 +1,4 @@
+import datetime as dt
 import re, secrets
 from typing import Any
 from fastapi import FastAPI, Request, Response, HTTPException
@@ -35,9 +36,18 @@ def s(v: Any, n: int) -> str:
 
 def url_ok(v: str) -> str:
     v = s(v, 500)
-    if v and not re.match(r"^https?://", v, re.I):
-        raise HTTPException(400, "Links must start with http:// or https://")
-    return v
+    if not v:
+        return ""
+    if re.match(r"^https?://", v, re.I):
+        return v
+    # "youtu.be/abc" or "www.site.com/page" -> add https:// automatically
+    if re.match(r"^[\w-]+(\.[\w-]+)+(:\d+)?(/\S*)?$", v):
+        return "https://" + v
+    raise HTTPException(
+        400,
+        "One of your links doesn't look right. Paste the full web address "
+        "(for example https://youtu.be/...) or leave the map link empty.",
+    )
 
 
 def set_cookie(resp: Response, request: Request, uid: int):
@@ -64,6 +74,7 @@ def get_config():
         "max_items": config.MAX_ITEMS,
         "max_mb": config.MAX_MB,
         "public_base": config.S3_PUBLIC_BASE_URL if config.USE_S3 else "/api/dev-file",
+        "expiry_days": config.EXPIRY_DAYS,
     }
 
 
@@ -219,6 +230,15 @@ if isinstance(storage, LocalStorage):  # dev-only upload/serve endpoints
 
 
 # ---------- boxes ----------
+def is_expired(box: dict) -> bool:
+    """Boxes older than EXPIRY_DAYS are treated as gone (the bucket lifecycle rule deletes the files)."""
+    try:
+        created = dt.datetime.fromisoformat(box["created_at"].rstrip("Z"))
+    except Exception:
+        return False
+    return now() > created + dt.timedelta(days=config.EXPIRY_DAYS)
+
+
 MEDIA_FIELD = {"photo": "image", "video": "video", "voice": "audio", "drawing": "image"}
 
 
@@ -276,13 +296,15 @@ def create_box(body: BoxIn, request: Request):
     require_terms(u)
     if not (1 <= len(body.items) <= config.MAX_ITEMS):
         raise HTTPException(400, f"Add between 1 and {config.MAX_ITEMS} goodies")
+    created = now()
     box = {
         "id": secrets.token_urlsafe(16),
         "from_name": s(body.from_name, 120),
         "to_name": s(body.to_name, 120),
         "title": s(body.title, 120),
         "letter": s(body.letter, 2000),
-        "created_at": now().isoformat() + "Z",
+        "created_at": created.isoformat() + "Z",
+        "expires_at": (created + dt.timedelta(days=config.EXPIRY_DAYS)).isoformat() + "Z",
         "items": [clean_item(i, u.id) for i in body.items],
     }
     if not (box["from_name"] and box["to_name"] and box["title"]):
@@ -298,6 +320,7 @@ def create_box(body: BoxIn, request: Request):
             "to_name": box["to_name"],
             "from_name": box["from_name"],
             "created_at": box["created_at"],
+            "expires_at": box["expires_at"],
             "item_count": len(box["items"]),
         },
     )
@@ -316,6 +339,8 @@ def get_box(box_id: str):
     box = storage.get_json(f"boxes/{box_id}.json")
     if not box:
         raise HTTPException(404, "Box not found")
+    if is_expired(box):
+        raise HTTPException(410, "This drawer has expired")
     return resolve(box)
 
 

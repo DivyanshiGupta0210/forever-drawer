@@ -18,9 +18,13 @@ S3_ENDPOINT_URL = os.getenv("S3_ENDPOINT_URL", "")
 S3_ACCESS_KEY_ID = os.getenv("S3_ACCESS_KEY_ID", "")
 S3_SECRET_ACCESS_KEY = os.getenv("S3_SECRET_ACCESS_KEY", "")
 S3_PUBLIC_BASE_URL = os.getenv("S3_PUBLIC_BASE_URL", "").rstrip("/")
+S3_REGION = os.getenv("S3_REGION", "auto")  # R2: "auto". Backblaze B2: e.g. "us-west-004"
 USE_S3 = bool(S3_BUCKET and S3_ACCESS_KEY_ID)
 
-# Limits (keeps "forever" storage affordable)
+# A drawer stays openable for this many days. Set the same number in your bucket lifecycle rule.
+EXPIRY_DAYS = 60
+
+# Limits (keeps storage affordable)
 MAX_ITEMS = 20
 MAX_MB = {"image": 8, "video": 30, "audio": 8}
 CONTENT_TYPES = {
