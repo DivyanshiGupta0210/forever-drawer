@@ -191,6 +191,20 @@ def require_terms(u: User):
 
 
 # ---------- uploads ----------
+def check_quota(uid: int, size: int):
+    """Rolling per-user upload cap, tracked in storage (not the database)."""
+    key = f"users/{uid}/uploads.json"
+    cutoff = (now() - dt.timedelta(days=config.EXPIRY_DAYS)).isoformat()
+    log = [e for e in (storage.get_json(key) or []) if e["t"] > cutoff]
+    if sum(e["b"] for e in log) + size > config.USER_UPLOAD_CAP_MB * 1024 * 1024:
+        raise HTTPException(
+            400,
+            f"You've reached your upload limit ({config.USER_UPLOAD_CAP_MB} MB per {config.EXPIRY_DAYS} days).",
+        )
+    log.append({"t": now().isoformat(), "b": size})
+    storage.put_json(key, log)
+
+
 class UploadIn(BaseModel):
     kind: str
     content_type: str
@@ -207,6 +221,7 @@ def upload_url(body: UploadIn, request: Request):
         raise HTTPException(400, "That file type is not supported")
     if body.size <= 0 or body.size > config.MAX_MB[body.kind] * 1024 * 1024:
         raise HTTPException(400, f"File is too large (max {config.MAX_MB[body.kind]} MB)")
+    check_quota(u.id, body.size)
     key = f"media/{u.id}/{secrets.token_urlsafe(12)}.{types[ct]}"
     return {"key": key, **storage.presign_put(key, ct, body.size)}
 

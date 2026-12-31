@@ -24,6 +24,9 @@ USE_S3 = bool(S3_BUCKET and S3_ACCESS_KEY_ID)
 # A drawer stays openable for this many days. Set the same number in your bucket lifecycle rule.
 EXPIRY_DAYS = 60
 
+# Total uploads allowed per user within the expiry window (protects your free storage)
+USER_UPLOAD_CAP_MB = 200
+
 # Limits (keeps storage affordable)
 MAX_ITEMS = 20
 MAX_MB = {"image": 8, "video": 30, "audio": 8}
