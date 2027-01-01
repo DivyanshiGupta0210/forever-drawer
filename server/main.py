@@ -3,7 +3,8 @@ import os
 import re, secrets
 from typing import Any
 from fastapi import FastAPI, Request, Response, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from pydantic import BaseModel
 from sqlalchemy import func, select
 
@@ -39,6 +40,17 @@ if isinstance(storage, LocalStorage):
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 ITEM_TYPES = {"note", "photo", "video", "voice", "song", "drawing", "place", "coupon"}
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_error(request: Request, exc: StarletteHTTPException):
+    body = {"detail": exc.detail}
+    if exc.status_code == 404 and exc.detail == "Not Found":
+        # routing miss: show what path the server received (helps debug hosting/rewrites)
+        body["seen_path"] = request.scope.get("path")
+        body["seen_raw_path"] = (request.scope.get("raw_path") or b"").decode("latin-1")
+        body["seen_method"] = request.method
+    return JSONResponse(body, status_code=exc.status_code, headers=getattr(exc, "headers", None))
 
 
 def s(v: Any, n: int) -> str:
