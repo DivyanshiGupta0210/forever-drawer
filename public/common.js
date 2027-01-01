@@ -287,7 +287,7 @@ function renderBox(box, root, { skipEnvelope = false } = {}) {
     el("p", { class: "muted", style: "margin:0" }, `Dear ${box.to_name},`),
     el("h2", {}, box.title),
     box.letter ? el("p", {}, box.letter) : null,
-    el("p", { style: "text-align:right;margin:0" }, `— ${box.from_name}`),
+    el("p", { style: "text-align:right;margin:0" }, `- ${box.from_name}`),
   );
   const gifts = el("div", { class: "gifts", hidden: !skipEnvelope });
   const wrappers = box.items.map((it) => {

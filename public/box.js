@@ -3,7 +3,7 @@ boot().then(async () => {
   const root = $("#root");
   try {
     const box = await api("/boxes/" + encodeURIComponent(id));
-    document.title = `${box.title} — a drawer from ${box.from_name}`;
+    document.title = `${box.title} - a drawer from ${box.from_name}`;
     renderBox(box, root);
     root.append(
       el(
