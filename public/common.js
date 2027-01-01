@@ -210,7 +210,7 @@ function showTerms() {
   });
 }
 
-/* ---- render a box (used by the public page and by Preview) ---- */
+/* ---- helper for song links (the box itself is rendered by reveal.js) ---- */
 function embedFor(link) {
   try {
     const u = new URL(link);
@@ -221,116 +221,4 @@ function embedFor(link) {
     if (u.host.includes("open.spotify.com")) return `https://open.spotify.com/embed${u.pathname}`;
   } catch {}
   return null;
-}
-
-function renderGift(it) {
-  const body = el("div", { class: "gb" });
-  const url = it.key ? mediaUrl(it.key) : "";
-  if (it.type === "note") body.append(el("div", { class: "quote" }, it.text));
-  if (it.type === "photo" || it.type === "drawing") body.append(el("img", { src: url, alt: it.title }));
-  if (it.type === "video") body.append(el("video", { src: url, controls: true, playsinline: true }));
-  if (it.type === "voice") body.append(el("audio", { src: url, controls: true }));
-  if (it.type === "song") {
-    const emb = embedFor(it.link);
-    if (emb)
-      body.append(
-        el("iframe", { class: "embed", src: emb, allow: "autoplay; encrypted-media", loading: "lazy" }),
-      );
-    body.append(
-      el(
-        "p",
-        {},
-        el("a", { href: it.link, target: "_blank", rel: "noopener noreferrer" }, "Open the song ↗"),
-      ),
-    );
-  }
-  if (it.type === "place") {
-    body.append(el("b", {}, it.place));
-    if (it.address) body.append(el("div", { class: "muted" }, it.address));
-    const href =
-      it.link ||
-      "https://www.google.com/maps/search/?api=1&query=" +
-        encodeURIComponent(it.place + " " + (it.address || ""));
-    body.append(
-      el("p", {}, el("a", { href, target: "_blank", rel: "noopener noreferrer" }, "See it on the map ↗")),
-    );
-  }
-  if (it.type === "coupon")
-    body.append(
-      el(
-        "div",
-        { class: "coupon" },
-        el("small", {}, "THIS COUPON ENTITLES YOU TO"),
-        el("b", {}, it.promise),
-        it.fine_print ? el("small", {}, it.fine_print) : null,
-      ),
-    );
-  if (it.caption) body.append(el("p", { class: "muted" }, it.caption));
-  return el(
-    "div",
-    { class: "gift" },
-    el(
-      "div",
-      { class: "gh" },
-      el("span", { class: "ic", style: "font-size:22px" }, ICONS[it.type]),
-      el("h3", { style: "margin:0" }, it.title || LABELS[it.type]),
-    ),
-    body,
-  );
-}
-
-function renderBox(box, root, { skipEnvelope = false } = {}) {
-  root.replaceChildren();
-  const letter = el(
-    "div",
-    { class: "letter", hidden: !skipEnvelope },
-    el("p", { class: "muted", style: "margin:0" }, `Dear ${box.to_name},`),
-    el("h2", {}, box.title),
-    box.letter ? el("p", {}, box.letter) : null,
-    el("p", { style: "text-align:right;margin:0" }, `- ${box.from_name}`),
-  );
-  const gifts = el("div", { class: "gifts", hidden: !skipEnvelope });
-  const wrappers = box.items.map((it) => {
-    const w = el(
-      "div",
-      { class: "gift wrapped" },
-      el("div", { style: "font-size:34px" }, ICONS[it.type]),
-      el("b", {}, it.title || LABELS[it.type]),
-      el("div", { class: "muted" }, "Tap to unwrap"),
-    );
-    w.addEventListener("click", () => w.replaceWith(renderGift(it)));
-    return w;
-  });
-  gifts.append(...wrappers);
-  const all = el(
-    "button",
-    {
-      class: "btn ghost small",
-      style: "margin:0 auto 16px",
-      onclick: () => wrappers.forEach((w) => w.isConnected && w.click()),
-    },
-    "Unwrap everything",
-  );
-  const env = el(
-    "div",
-    { class: "envelope", role: "button", tabindex: "0" },
-    el(
-      "div",
-      { class: "tag" },
-      el("small", {}, "For"),
-      el("b", { style: "font-size:1.4rem;font-family:Fraunces,serif" }, box.to_name),
-      el("small", {}, `from ${box.from_name}`),
-      el("small", { style: "margin-top:8px" }, "Tap to open"),
-    ),
-  );
-  const open = () => {
-    env.classList.add("gone");
-    letter.hidden = false;
-    gifts.hidden = false;
-    all.hidden = false;
-  };
-  env.addEventListener("click", open);
-  env.addEventListener("keydown", (e) => e.key === "Enter" && open());
-  all.hidden = !skipEnvelope;
-  root.append(...(skipEnvelope ? [] : [env]), letter, all, gifts);
 }

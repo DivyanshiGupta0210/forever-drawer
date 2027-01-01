@@ -3,15 +3,8 @@ boot().then(async () => {
   const root = $("#root");
   try {
     const box = await api("/boxes/" + encodeURIComponent(id));
-    document.title = `${box.title} - a drawer from ${box.from_name}`;
-    renderBox(box, root);
-    root.append(
-      el(
-        "p",
-        { style: "margin-top:40px" },
-        el("a", { class: "btn ghost small", href: "index.html" }, "Make a drawer of your own"),
-      ),
-    );
+    document.title = `${box.title} — a drawer from ${box.from_name}`;
+    renderBox(box, root, { cta: true });
   } catch (e) {
     const expired = e.status === 410;
     root.replaceChildren(
