@@ -1,6 +1,7 @@
 import datetime as dt
 import os
 import re, secrets
+from urllib.parse import parse_qsl, urlencode
 from typing import Any
 from fastapi import FastAPI, Request, Response, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
@@ -17,16 +18,22 @@ app = FastAPI(title="Forever Drawer", docs_url=None, redoc_url=None, openapi_url
 init_db()
 
 if os.getenv("VERCEL"):
-    # On Vercel the request path can arrive without the "/api" prefix; put it back so routes match.
+    # Vercel rewrites every /api/* request to /api/index. vercel.json passes the original path along
+    # in the "__path" query parameter, and we restore it here so the normal routes match.
     @app.middleware("http")
-    async def ensure_api_prefix(request: Request, call_next):
-        path = request.scope["path"]
-        if path != "/api" and not path.startswith("/api/"):
-            request.scope["path"] = "/api" + (path if path.startswith("/") else "/" + path)
+    async def restore_original_path(request: Request, call_next):
+        scope = request.scope
+        params = parse_qsl(scope.get("query_string", b"").decode(), keep_blank_values=True)
+        original = next((v for k, v in params if k == "__path"), None)
+        if original is not None:
+            scope["path"] = "/api/" + original.lstrip("/")
+            scope["query_string"] = urlencode([(k, v) for k, v in params if k != "__path"]).encode()
+        elif scope["path"] != "/api" and not scope["path"].startswith("/api/"):
+            scope["path"] = "/api" + (scope["path"] if scope["path"].startswith("/") else "/" + scope["path"])
         return await call_next(request)
 
 
-if isinstance(storage, LocalStorage):
+if isinstance(storage, LocalStorage) and not os.getenv("VERCEL"):
     # Local dev only: lets pages opened from VS Code Live Server (e.g. :5500) call this API.
     from fastapi.middleware.cors import CORSMiddleware
 
@@ -416,7 +423,7 @@ def stats():
 
 
 # ---------- local dev: serve the frontend ----------
-if isinstance(storage, LocalStorage):
+if isinstance(storage, LocalStorage) and not os.getenv("VERCEL"):
     from fastapi.staticfiles import StaticFiles
 
     @app.get("/{page}")
