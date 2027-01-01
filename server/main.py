@@ -1,4 +1,5 @@
 import datetime as dt
+import os
 import re, secrets
 from typing import Any
 from fastapi import FastAPI, Request, Response, HTTPException
@@ -13,6 +14,16 @@ from .storage import storage, LocalStorage
 
 app = FastAPI(title="Forever Drawer", docs_url=None, redoc_url=None, openapi_url=None)
 init_db()
+
+if os.getenv("VERCEL"):
+    # On Vercel the request path can arrive without the "/api" prefix; put it back so routes match.
+    @app.middleware("http")
+    async def ensure_api_prefix(request: Request, call_next):
+        path = request.scope["path"]
+        if path != "/api" and not path.startswith("/api/"):
+            request.scope["path"] = "/api" + (path if path.startswith("/") else "/" + path)
+        return await call_next(request)
+
 
 if isinstance(storage, LocalStorage):
     # Local dev only: lets pages opened from VS Code Live Server (e.g. :5500) call this API.
